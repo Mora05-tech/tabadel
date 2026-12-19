@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
+env:
+  ANDROID_I_WANT_MY_TCG: yes
 concurrency:
   group: android
   cancel-in-progress: false
@@ -13,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -58,7 +60,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           script: |
             mkdir -p shots
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
