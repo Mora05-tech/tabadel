@@ -1,0 +1,31 @@
+name: push
+on:
+  repository_dispatch:
+    types: [push-notify]
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: push
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: install
+        working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: send
+        working-directory: worker
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://mora05-tech.github.io/tabadel/' }}
+        run: node push-worker.mjs
