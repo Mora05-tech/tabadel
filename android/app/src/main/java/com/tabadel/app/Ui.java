@@ -78,18 +78,33 @@ final class Ui {
             float size = Math.min(w, h);
             float cx = w / 2f, cy = h / 2f;
             float r = size * 0.36f;
-            p.setStrokeWidth(size * 0.13f);
+            p.setStrokeWidth(size * 0.155f);
             RectF box = new RectF(cx - r, cy - r, cx + r, cy + r);
 
             p.setShader(null);
             p.setColor(BLUE);
-            canvas.drawArc(box, 100f, 160f, false, p);
+            canvas.drawArc(box, 96f, 148f, false, p);
             p.setColor(VIOLET);
-            canvas.drawArc(box, 280f, 160f, false, p);
+            canvas.drawArc(box, 276f, 148f, false, p);
 
             p.setStyle(Paint.Style.FILL);
+            p.setColor(BLUE);
+            Path head = new Path();
+            head.moveTo(cx - r * 0.06f, cy + r * 1.02f);
+            head.lineTo(cx - r * 0.30f, cy + r * 0.86f);
+            head.lineTo(cx - r * 0.02f, cy + r * 0.74f);
+            head.close();
+            canvas.drawPath(head, p);
+            p.setColor(VIOLET);
+            Path head2 = new Path();
+            head2.moveTo(cx + r * 0.06f, cy - r * 1.02f);
+            head2.lineTo(cx + r * 0.30f, cy - r * 0.86f);
+            head2.lineTo(cx + r * 0.02f, cy - r * 0.74f);
+            head2.close();
+            canvas.drawPath(head2, p);
+
             p.setColor(TEXT);
-            canvas.drawCircle(cx, cy, size * 0.075f, p);
+            canvas.drawCircle(cx, cy, size * 0.085f, p);
             p.setStyle(Paint.Style.STROKE);
         }
     }

@@ -154,7 +154,14 @@ public class MainActivity extends Activity {
     }
 
     private View avatar(String name, int size) {
-        TextView v = t(name == null || name.isEmpty() ? "؟" : name.substring(0, 1), size * 0.42f, Ui.TEXT, true);
+        String initial = "؟";
+        if (name != null) {
+            for (int i = 0; i < name.length(); i++) {
+                char ch = name.charAt(i);
+                if (Character.isLetter(ch)) { initial = String.valueOf(ch); break; }
+            }
+        }
+        TextView v = t(initial, size * 0.42f, Ui.TEXT, true);
         v.setGravity(Gravity.CENTER);
         v.setBackground(Ui.accent(this, size));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(size), dp(size));
