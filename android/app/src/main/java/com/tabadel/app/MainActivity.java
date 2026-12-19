@@ -225,8 +225,6 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
-        email.requestFocus();
-
         l.addView(box, top(26));
 
         TextView foot = t("منصة تبادل المعرفة بين الطلاب", 11, Ui.DIM, false);
@@ -260,6 +258,10 @@ public class MainActivity extends Activity {
         });
 
         setPage(holder);
+        email.requestFocus();
+        email.post(new Runnable() {
+            @Override public void run() { email.requestFocus(); }
+        });
     }
 
     private EditText field(String hint, boolean password) {
