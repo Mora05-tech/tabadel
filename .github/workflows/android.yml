@@ -20,6 +20,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: signing key
+        run: |
+          echo "${{ secrets.ANDROID_KS_B64 }}" | base64 -d > "$RUNNER_TEMP/tabadel.jks"
+          echo "ANDROID_KS_PATH=$RUNNER_TEMP/tabadel.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KS_PASS=${{ secrets.ANDROID_KS_PASS }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
       - name: sdk
         run: |
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
