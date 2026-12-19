@@ -66,13 +66,16 @@ final class Api {
         try {
             return send("GET", path, null, token(c));
         } catch (ApiException e) {
-            if (e.code == 401 && refresh(c) != null) {
+            // only a real 401 is an expired token; a 400/403/404 is a different problem
+            if (e.code != 401 || refresh(c) == null) throw e;
+            try {
                 JSONObject body = new JSONObject().put("refresh_token", refresh(c));
                 JSONObject r = new JSONObject(send("POST", "/auth/v1/token?grant_type=refresh_token", body.toString(), null));
                 saveSession(c, r);
-                return send("GET", path, null, token(c));
+            } catch (Exception refreshFailed) {
+                throw e;   // the refresh itself was refused: the session really is gone
             }
-            throw e;
+            return send("GET", path, null, token(c));
         }
     }
 

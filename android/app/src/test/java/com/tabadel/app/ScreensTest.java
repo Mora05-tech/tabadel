@@ -60,7 +60,7 @@ public class ScreensTest {
                     return "{\"access_token\":\"t\",\"refresh_token\":\"r\",\"user\":{\"id\":\"u-1\"}}";
                 }
                 if (path.contains("/rest/v1/profiles")) {
-                    return "[{\"full_name\":\"سارة أحمد\",\"bio\":\"طالبة صيدلة، بشرح كيمياء عضوية بهدوء وبالرسم.\",\"city\":\"أسيوط\",\"rating_avg\":4.8,\"rating_count\":6,\"completed_exchanges\":9,\"is_admin\":false}]";
+                    return "[{\"full_name\":\"سارة أحمد\",\"bio\":\"طالبة صيدلة، بشرح كيمياء عضوية بهدوء وبالرسم.\",\"country\":\"أسيوط\",\"rating_avg\":4.8,\"rating_count\":6,\"completed_exchanges\":9,\"is_admin\":false}]";
                 }
                 if (path.contains("/rest/v1/exchange_participants")) return "[{\"exchange_id\":\"e1\"},{\"exchange_id\":\"e2\"}]";
                 if (path.contains("/rest/v1/learning_requests")) return "[{\"id\":\"r1\"}]";
@@ -133,6 +133,72 @@ public class ScreensTest {
         }
     }
 
+
+
+    @org.junit.After
+    public void clearTransport() { Api.transport = null; }
+
+    @Test
+    public void serverErrorDoesNotKillTheSession() {
+        Api.transport = new Api.Transport() {
+            @Override public String send(String method, String path, String body, String bearer) throws Exception {
+                if (path.contains("/rest/v1/profiles")) {
+                    throw new Api.ApiException(400, "{\"message\":\"column profiles.city does not exist\"}");
+                }
+                return "[]";
+            }
+        };
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        Api.prefs(app).edit().putString("token", "t").putString("refresh", "r").putString("uid", "u-1").apply();
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        pump();
+        org.junit.Assert.assertEquals("a 400 must not wipe the session", "t", Api.token(app));
+        org.junit.Assert.assertTrue("the real error is shown", hasText(c.get(), "مش قادرين نحمّل حسابك"));
+        org.junit.Assert.assertFalse("not treated as a signed-out state", hasText(c.get(), "تسجيل الدخول"));
+        c.pause().stop().destroy();
+    }
+
+    @Test
+    public void expiredTokenRefreshesInsteadOfSigningOut() {
+        final int[] profileCalls = { 0 };
+        Api.transport = new Api.Transport() {
+            @Override public String send(String method, String path, String body, String bearer) throws Exception {
+                if (path.startsWith("/auth/v1/token?grant_type=refresh_token")) {
+                    return "{\"access_token\":\"fresh\",\"refresh_token\":\"fresh-r\",\"user\":{\"id\":\"u-1\"}}";
+                }
+                if (path.contains("/rest/v1/profiles")) {
+                    profileCalls[0]++;
+                    if (profileCalls[0] == 1) throw new Api.ApiException(401, "{\"message\":\"JWT expired\"}");
+                    return "[{\"full_name\":\"سارة أحمد\",\"bio\":\"مدرّسة كيمياء\",\"country\":\"أسيوط\",\"rating_avg\":4.8,\"rating_count\":6,\"completed_exchanges\":9,\"is_admin\":false}]";
+                }
+                return "[]";
+            }
+        };
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        Api.prefs(app).edit().putString("token", "stale").putString("refresh", "r").putString("uid", "u-1").apply();
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        pump();
+        org.junit.Assert.assertEquals("the token was refreshed", "fresh", Api.token(app));
+        org.junit.Assert.assertTrue("the dashboard loaded after the refresh", hasText(c.get(), "سارة"));
+        org.junit.Assert.assertFalse("no sign-out message", hasText(c.get(), "تسجيل الدخول"));
+        c.pause().stop().destroy();
+    }
+
+    private boolean hasText(Activity a, String needle) {
+        return hasText(a.getWindow().getDecorView(), needle);
+    }
+
+    private boolean hasText(View v, String needle) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().contains(needle)) return true;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (hasText(g.getChildAt(i), needle)) return true;
+        }
+        return false;
+    }
 
     private boolean clickText(Activity a, String needle) {
         return clickText(a.getWindow().getDecorView(), needle);

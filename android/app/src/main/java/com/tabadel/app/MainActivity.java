@@ -446,20 +446,52 @@ public class MainActivity extends Activity {
             @Override public void run() {
                 try {
                     JSONArray arr = new JSONArray(Api.get(MainActivity.this,
-                            "/rest/v1/profiles?select=full_name,bio,city,rating_avg,rating_count,completed_exchanges,is_admin&id=eq." + uid));
+                            "/rest/v1/profiles?select=full_name,bio,country,rating_avg,rating_count,completed_exchanges,is_admin&id=eq." + uid));
                     profile = arr.length() > 0 ? arr.getJSONObject(0) : new JSONObject();
                     runOnUiThread(new Runnable() { @Override public void run() { buildNav(); showTab("home"); } });
                 } catch (final Exception ex) {
+                    final boolean expired = ex instanceof Api.ApiException && ((Api.ApiException) ex).code == 401;
+                    final String detail = ex instanceof Api.ApiException
+                            ? "HTTP " + ((Api.ApiException) ex).code + " · " + String.valueOf(ex.getMessage())
+                            : String.valueOf(ex.getMessage());
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
-                            Api.clear(MainActivity.this);
-                            showAuth();
-                            toast("انتهت الجلسة، سجّل الدخول تاني.");
+                            if (expired) {
+                                Api.clear(MainActivity.this);
+                                showAuth();
+                                toast("انتهت الجلسة، سجّل الدخول تاني.");
+                            } else {
+                                showLoadError(detail);
+                            }
                         }
                     });
                 }
             }
         });
+    }
+
+    private void showLoadError(String detail) {
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        authHeader(l);
+        LinearLayout box = card(24);
+        box.addView(t("مش قادرين نحمّل حسابك", 17, Ui.TEXT, true));
+        box.addView(t("الجلسة شغالة، بس الطلب رجع بخطأ من الخادم.", 12.5f, Ui.DIM, false), top(6));
+        TextView d = t(detail, 11, Color.parseColor("#FF8080"), false);
+        d.setTextDirection(View.TEXT_DIRECTION_LTR);
+        box.addView(d, top(10));
+        final Button retry = new Button(this);
+        retry.setText("حاول تاني");
+        retry.setAllCaps(false);
+        retry.setTextColor(Color.WHITE);
+        retry.setTypeface(Ui.bold(this));
+        retry.setBackground(Ui.accent(this, 16));
+        retry.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { loadProfile(); }
+        });
+        box.addView(retry, top(14));
+        l.addView(box, top(26));
+        setPage(holder);
     }
 
     private void buildNav() {
@@ -682,7 +714,7 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(t(fullName(), 18, Ui.TEXT, true));
-        String city = profile == null ? "" : profile.optString("city", "");
+        String city = profile == null ? "" : profile.optString("country", "");
         col.addView(t(city.isEmpty() ? "طالب على تبادل" : city, 12, Ui.DIM, false), top(3));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.setMarginStart(dp(14));
