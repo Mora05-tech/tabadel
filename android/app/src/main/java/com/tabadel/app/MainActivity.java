@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.inputmethod.EditorInfo;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -202,6 +203,8 @@ public class MainActivity extends Activity {
         box.addView(pass, top(6));
 
         final TextView err = t("", 12, Color.parseColor("#FF8080"), false);
+        err.setHeight(dp(20));            // reserved: the button must not move when it appears
+        err.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(err, top(8));
 
         final Button go = new Button(this);
@@ -212,6 +215,17 @@ public class MainActivity extends Activity {
         go.setTypeface(Ui.bold(this));
         go.setBackground(Ui.accent(this, 16));
         box.addView(go, top(12));
+
+        pass.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_GO) {
+                    go.performClick();
+                    return true;
+                }
+                return false;
+            }
+        });
+        email.requestFocus();
 
         l.addView(box, top(26));
 
@@ -258,9 +272,17 @@ public class MainActivity extends Activity {
         e.setBackground(Ui.solid(this, Color.parseColor("#080E1C"), 14));
         e.setPadding(dp(14), dp(13), dp(14), dp(13));
         e.setSingleLine(true);
+        // the class bits matter: a bare variation constant leaves TYPE_NULL and the
+        // keyboard never types into the field
         e.setInputType(password
                 ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
-                : InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+                : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        e.setImeOptions(password ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_NEXT);
+        e.setFocusableInTouchMode(true);
+        e.setSelectAllOnFocus(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            e.setAutofillHints(password ? View.AUTOFILL_HINT_PASSWORD : View.AUTOFILL_HINT_EMAIL_ADDRESS);
+        }
         return e;
     }
 

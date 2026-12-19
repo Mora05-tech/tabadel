@@ -5,6 +5,11 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.InputType;
+import android.widget.EditText;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -87,6 +92,42 @@ public class ScreensTest {
         tapTab(a, 2);
         pump();
         shoot(a, "04-me");
+    }
+
+
+    @Test
+    public void emailFieldAcceptsTypedText() throws Exception {
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        pump();
+        List<EditText> fields = new ArrayList<>();
+        collect(c.get().getWindow().getDecorView(), fields);
+        org.junit.Assert.assertEquals("two fields on the sign-in screen", 2, fields.size());
+        EditText email = fields.get(0);
+        EditText pass = fields.get(1);
+        int emailType = email.getInputType();
+        int passType = pass.getInputType();
+        System.out.println("email inputType=" + emailType + " class=" + (emailType & InputType.TYPE_MASK_CLASS)
+                + " variation=" + (emailType & InputType.TYPE_MASK_VARIATION));
+        System.out.println("pass inputType=" + passType);
+        org.junit.Assert.assertEquals("email field must be a text class",
+                InputType.TYPE_CLASS_TEXT, emailType & InputType.TYPE_MASK_CLASS);
+        org.junit.Assert.assertEquals("email field must use the email keyboard",
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, emailType & InputType.TYPE_MASK_VARIATION);
+        email.setText("student@example.com");
+        pass.setText("secret123");
+        org.junit.Assert.assertEquals("student@example.com", email.getText().toString());
+        pass.clearFocus();
+        email.requestFocus();
+        org.junit.Assert.assertEquals("typed email survives a focus change", "student@example.com", email.getText().toString());
+        c.pause().stop().destroy();
+    }
+
+    private void collect(View v, List<EditText> out) {
+        if (v instanceof EditText) { out.add((EditText) v); return; }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
     }
 
     private void tapTab(Activity a, int index) {
