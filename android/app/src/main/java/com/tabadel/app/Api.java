@@ -51,6 +51,17 @@ final class Api {
         return new JSONObject(send("POST", "/auth/v1/token?grant_type=password", body.toString(), null));
     }
 
+    static JSONObject signUp(String email, String password, String fullName, String country) throws Exception {
+        JSONObject data = new JSONObject()
+                .put("full_name", fullName)
+                .put("country", country);
+        JSONObject body = new JSONObject()
+                .put("email", email)
+                .put("password", password)
+                .put("data", data);
+        return new JSONObject(send("POST", "/auth/v1/signup", body.toString(), null));
+    }
+
     static String get(Context c, String path) throws Exception {
         try {
             return send("GET", path, null, token(c));

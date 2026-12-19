@@ -77,21 +77,24 @@ public class ScreensTest {
         ActivityController<MainActivity> c1 = Robolectric.buildActivity(MainActivity.class).setup();
         pump();
         shoot(c1.get(), "01-auth");
+        clickText(c1.get(), "حساب جديد");
+        pump();
+        shoot(c1.get(), "02-signup");
         c1.pause().stop().destroy();
 
         Api.prefs(org.robolectric.RuntimeEnvironment.getApplication()).edit()
                 .putString("token", "t").putString("refresh", "r").putString("uid", "u-1").apply();
         ActivityController<MainActivity> c2 = Robolectric.buildActivity(MainActivity.class).setup();
         pump();
-        shoot(c2.get(), "02-home");
+        shoot(c2.get(), "03-home");
 
         Activity a = c2.get();
         tapTab(a, 1);
         pump();
-        shoot(a, "03-browse");
+        shoot(a, "04-browse");
         tapTab(a, 2);
         pump();
-        shoot(a, "04-me");
+        shoot(a, "05-me");
     }
 
 
@@ -128,6 +131,25 @@ public class ScreensTest {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
         }
+    }
+
+
+    private boolean clickText(Activity a, String needle) {
+        return clickText(a.getWindow().getDecorView(), needle);
+    }
+
+    private boolean clickText(View v, String needle) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().contains(needle)) { v.performClick(); return true; }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (clickText(g.getChildAt(i), needle)) return true;
+            }
+        }
+        return false;
     }
 
     private void tapTab(Activity a, int index) {

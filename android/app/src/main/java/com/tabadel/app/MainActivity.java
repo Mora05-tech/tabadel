@@ -1,6 +1,8 @@
 package com.tabadel.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -12,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -172,10 +175,12 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------- auth
 
-    private void showAuth() {
-        FrameLayout holder = new FrameLayout(this);
-        LinearLayout l = page(holder);
+    private static final String[] COUNTRIES = {
+            "مصر", "السعودية", "الإمارات", "الأردن", "الكويت", "قطر", "عمان", "البحرين", "العراق",
+            "سوريا", "لبنان", "فلسطين", "السودان", "ليبيا", "تونس", "الجزائر", "المغرب", "اليمن", "تركيا", "أخرى"
+    };
 
+    private void authHeader(LinearLayout l) {
         Ui.Mark mark = new Ui.Mark(this);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(78), dp(78));
         mp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -189,10 +194,32 @@ public class MainActivity extends Activity {
         latin.setGravity(Gravity.CENTER);
         latin.setLetterSpacing(0.34f);
         l.addView(latin, top(4));
+    }
+
+    private TextView linkLine(String prefix, String link, View.OnClickListener onClick) {
+        TextView v = new TextView(this);
+        android.text.SpannableString text = new android.text.SpannableString(prefix + " " + link);
+        int start = prefix.length() + 1;
+        text.setSpan(new android.text.style.ForegroundColorSpan(Ui.BLUE), start, text.length(), 0);
+        text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), start, text.length(), 0);
+        v.setText(text);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        v.setTextColor(Ui.DIM);
+        v.setTypeface(Ui.regular(this));
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(8), dp(8), dp(8), dp(8));
+        v.setOnClickListener(onClick);
+        return v;
+    }
+
+    private void showAuth() {
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        authHeader(l);
 
         LinearLayout box = card(24);
         box.addView(t("تسجيل الدخول", 17, Ui.TEXT, true));
-        box.addView(t("أهلاً بيك تاني.", 12.5f, Ui.DIM, false), top(4));
+        box.addView(t("ادخل بحسابك، أو اعمل حساب جديد.", 12.5f, Ui.DIM, false), top(4));
 
         box.addView(t("البريد الإلكتروني", 11.5f, Ui.DIM, false), top(18));
         final EditText email = field("name@example.com", false);
@@ -203,7 +230,7 @@ public class MainActivity extends Activity {
         box.addView(pass, top(6));
 
         final TextView err = t("", 12, Color.parseColor("#FF8080"), false);
-        err.setHeight(dp(20));            // reserved: the button must not move when it appears
+        err.setHeight(dp(20));
         err.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(err, top(8));
 
@@ -216,6 +243,15 @@ public class MainActivity extends Activity {
         go.setBackground(Ui.accent(this, 16));
         box.addView(go, top(12));
 
+        l.addView(box, top(26));
+        l.addView(linkLine("معندكش حساب؟", "حساب جديد", new View.OnClickListener() {
+            @Override public void onClick(View v) { showSignup(); }
+        }), top(14));
+
+        TextView foot = t("منصة تبادل المعرفة بين الطلاب", 11, Ui.DIM, false);
+        foot.setGravity(Gravity.CENTER);
+        l.addView(foot, top(18));
+
         pass.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
                 if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_GO) {
@@ -225,11 +261,6 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
-        l.addView(box, top(26));
-
-        TextView foot = t("منصة تبادل المعرفة بين الطلاب", 11, Ui.DIM, false);
-        foot.setGravity(Gravity.CENTER);
-        l.addView(foot, top(22));
 
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -262,6 +293,125 @@ public class MainActivity extends Activity {
         email.post(new Runnable() {
             @Override public void run() { email.requestFocus(); }
         });
+    }
+
+    private void showSignup() {
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        authHeader(l);
+
+        LinearLayout box = card(24);
+        box.addView(t("حساب جديد", 17, Ui.TEXT, true));
+        box.addView(t("دقيقة واحدة وتكون جوّه.", 12.5f, Ui.DIM, false), top(4));
+
+        box.addView(t("الاسم", 11.5f, Ui.DIM, false), top(18));
+        final EditText name = field("اسمك زي ما تحب يظهر", false);
+        box.addView(name, top(6));
+
+        box.addView(t("البريد الإلكتروني", 11.5f, Ui.DIM, false), top(14));
+        final EditText email = field("name@example.com", false);
+        box.addView(email, top(6));
+
+        box.addView(t("كلمة المرور", 11.5f, Ui.DIM, false), top(14));
+        final EditText pass = field("٨ حروف على الأقل", true);
+        box.addView(pass, top(6));
+
+        box.addView(t("البلد", 11.5f, Ui.DIM, false), top(14));
+        final String[] chosen = { COUNTRIES[0] };
+        final TextView country = t(chosen[0], 14.5f, Ui.TEXT, false);
+        country.setBackground(Ui.solid(this, Color.parseColor("#080E1C"), 14));
+        country.setPadding(dp(14), dp(13), dp(14), dp(13));
+        country.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("البلد")
+                        .setSingleChoiceItems(COUNTRIES, 0, new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int which) {
+                                chosen[0] = COUNTRIES[which];
+                                country.setText(chosen[0]);
+                                d.dismiss();
+                            }
+                        })
+                        .show();
+            }
+        });
+        box.addView(country, top(6));
+
+        final CheckBox agree = new CheckBox(this);
+        agree.setText("أوافق على شروط الاستخدام");
+        agree.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        agree.setTextColor(Ui.DIM);
+        agree.setTypeface(Ui.regular(this));
+        agree.setButtonTintList(ColorStateList.valueOf(Ui.BLUE));
+        box.addView(agree, top(12));
+
+        final TextView err = t("", 12, Color.parseColor("#FF8080"), false);
+        err.setHeight(dp(20));
+        err.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(err, top(6));
+
+        final Button create = new Button(this);
+        create.setText("إنشاء الحساب");
+        create.setAllCaps(false);
+        create.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        create.setTextColor(Color.WHITE);
+        create.setTypeface(Ui.bold(this));
+        create.setBackground(Ui.accent(this, 16));
+        box.addView(create, top(8));
+
+        l.addView(box, top(26));
+        l.addView(linkLine("عندك حساب؟", "ادخل", new View.OnClickListener() {
+            @Override public void onClick(View v) { showAuth(); }
+        }), top(14));
+
+        create.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final String n = name.getText().toString().trim();
+                final String e = email.getText().toString().trim();
+                final String p = pass.getText().toString();
+                if (n.length() < 2) { err.setText("اكتب اسمك."); return; }
+                if (e.length() < 5 || e.indexOf('@') < 0) { err.setText("اكتب بريد صحيح."); return; }
+                if (p.length() < 8) { err.setText("كلمة المرور لازم ٨ حروف على الأقل."); return; }
+                if (!agree.isChecked()) { err.setText("لازم توافق على الشروط الأول."); return; }
+                create.setEnabled(false);
+                create.setText("بنعمل الحساب…");
+                pool.execute(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            final JSONObject res = Api.signUp(e, p, n, chosen[0]);
+                            if (res.has("access_token") && !res.isNull("access_token")) {
+                                Api.saveSession(MainActivity.this, res);
+                                runOnUiThread(new Runnable() { @Override public void run() { loadProfile(); } });
+                            } else {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        create.setEnabled(true);
+                                        create.setText("إنشاء الحساب");
+                                        err.setText("الحساب اتعمل. محتاج تأكيد البريد.");
+                                    }
+                                });
+                            }
+                        } catch (final Exception ex) {
+                            final String msg = String.valueOf(ex.getMessage());
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    create.setEnabled(true);
+                                    create.setText("إنشاء الحساب");
+                                    if (msg.indexOf("already") >= 0 || msg.indexOf("registered") >= 0) {
+                                        err.setText("البريد ده متسجل قبل كده. ادخل بحسابك.");
+                                    } else {
+                                        err.setText("مش قادرين نعمل الحساب دلوقتي.");
+                                    }
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+        setPage(holder);
+        name.requestFocus();
     }
 
     private EditText field(String hint, boolean password) {
