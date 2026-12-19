@@ -3,9 +3,9 @@ package com.tabadel.app;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,16 +20,11 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-
-    private static final int BG = Color.parseColor("#05070E");
-    private static final int CARD = Color.parseColor("#0E1424");
-    private static final int LINE = Color.parseColor("#1B2338");
-    private static final int TEXT = Color.parseColor("#EDF1FB");
-    private static final int DIM = Color.parseColor("#8A93A8");
 
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private FrameLayout body;
@@ -41,21 +36,22 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Window w = getWindow();
-        w.setStatusBarColor(BG);
-        w.setNavigationBarColor(BG);
+        w.setStatusBarColor(Ui.BG);
+        w.setNavigationBarColor(Color.parseColor("#070C18"));
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(Ui.BG);
 
         body = new FrameLayout(this);
+        body.setBackgroundColor(Ui.BG);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Color.parseColor("#0A0F1F"));
-        nav.setPadding(dp(6), dp(8), dp(6), dp(10));
+        nav.setBackgroundColor(Color.parseColor("#070C18"));
+        nav.setPadding(dp(10), dp(8), dp(10), dp(10));
         root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         setContentView(root);
@@ -68,97 +64,153 @@ public class MainActivity extends Activity {
         }
     }
 
-    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
+    // ---------------------------------------------------------------- helpers
 
-    private TextView label(String text, float size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setLineSpacing(dp(3), 1f);
-        return t;
+    private int dp(float v) { return Ui.dp(this, v); }
+
+    private TextView t(String text, float sp, int color, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        v.setTextColor(color);
+        v.setTypeface(bold ? Ui.bold(this) : Ui.regular(this));
+        v.setLineSpacing(dp(4), 1f);
+        return v;
     }
 
-    private LinearLayout card() {
+    private LinearLayout card(float radius) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(CARD);
-        g.setCornerRadius(dp(18));
-        g.setStroke(dp(1), LINE);
-        l.setBackground(g);
-        l.setPadding(dp(16), dp(16), dp(16), dp(16));
+        l.setBackground(Ui.card(this, radius, Ui.SURFACE_2, Ui.SURFACE));
+        l.setPadding(dp(18), dp(18), dp(18), dp(18));
         return l;
     }
 
-    private LinearLayout.LayoutParams gap(int top) {
+    private LinearLayout.LayoutParams top(int v) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = dp(top);
+        p.topMargin = dp(v);
         return p;
     }
 
-    private ScrollView page() {
-        ScrollView s = new ScrollView(this);
-        s.setFillViewport(true);
-        LinearLayout inner = new LinearLayout(this);
-        inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(dp(16), dp(20), dp(16), dp(24));
-        s.addView(inner);
-        return s;
+    private LinearLayout.LayoutParams topWeight(int v, float weight) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, weight);
+        p.topMargin = dp(v);
+        return p;
     }
 
-    private LinearLayout innerOf(ScrollView s) { return (LinearLayout) s.getChildAt(0); }
+    private LinearLayout page(FrameLayout holder) {
+        ScrollView s = new ScrollView(this);
+        s.setFillViewport(true);
+        s.setVerticalScrollBarEnabled(false);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(20), dp(26), dp(20), dp(28));
+        s.addView(inner);
+        holder.addView(s, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return inner;
+    }
 
     private void setPage(View v) {
         body.removeAllViews();
         body.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void toast(String msg) {
-        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show();
+    private void toast(String msg) { android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show(); }
+
+    private LinearLayout brandRow(int size) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.Mark mark = new Ui.Mark(this);
+        row.addView(mark, new LinearLayout.LayoutParams(dp(size), dp(size)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView name = t("تبادل", 15, Ui.TEXT, true);
+        TextView latin = t("TABADEL", 7.5f, Ui.DIM, false);
+        latin.setLetterSpacing(0.32f);
+        col.addView(name);
+        col.addView(latin);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(dp(10));
+        row.addView(col, lp);
+        return row;
     }
 
+    private View divider(int heightDp) {
+        View v = new View(this);
+        v.setBackgroundColor(Ui.HAIRLINE);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(heightDp)));
+        p.topMargin = dp(14);
+        p.bottomMargin = dp(14);
+        v.setLayoutParams(p);
+        return v;
+    }
+
+    private TextView pill(String text) {
+        TextView v = t(text, 11.5f, Color.parseColor("#9DB4FF"), false);
+        v.setBackground(Ui.solid(this, Color.parseColor("#141F3C"), 9));
+        v.setPadding(dp(10), dp(5), dp(10), dp(5));
+        return v;
+    }
+
+    private View avatar(String name, int size) {
+        TextView v = t(name == null || name.isEmpty() ? "؟" : name.substring(0, 1), size * 0.42f, Ui.TEXT, true);
+        v.setGravity(Gravity.CENTER);
+        v.setBackground(Ui.accent(this, size));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(size), dp(size));
+        v.setLayoutParams(p);
+        return v;
+    }
+
+    // ------------------------------------------------------------------- auth
+
     private void showAuth() {
-        ScrollView s = page();
-        LinearLayout l = innerOf(s);
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
 
-        TextView mark = label("تبادل", 34, TEXT, true);
-        mark.setGravity(Gravity.CENTER);
-        l.addView(mark);
-        TextView sub = label("تعلّم حاجة. علّم حاجة.", 14, DIM, false);
-        sub.setGravity(Gravity.CENTER);
-        l.addView(sub, gap(6));
+        Ui.Mark mark = new Ui.Mark(this);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(78), dp(78));
+        mp.gravity = Gravity.CENTER_HORIZONTAL;
+        l.addView(mark, mp);
 
-        LinearLayout box = card();
-        box.addView(label("تسجيل الدخول", 17, TEXT, true));
-        box.addView(label("أهلاً بيك تاني.", 13, DIM, false), gap(4));
+        TextView name = t("تبادل", 29, Ui.TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        l.addView(name, top(12));
 
-        final EditText email = new EditText(this);
-        email.setHint("البريد الإلكتروني");
-        email.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        email.setTextColor(TEXT);
-        email.setHintTextColor(DIM);
-        box.addView(email, gap(14));
+        TextView latin = t("TABADEL", 9, Ui.DIM, false);
+        latin.setGravity(Gravity.CENTER);
+        latin.setLetterSpacing(0.34f);
+        l.addView(latin, top(4));
 
-        final EditText pass = new EditText(this);
-        pass.setHint("كلمة المرور");
-        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        pass.setTextColor(TEXT);
-        pass.setHintTextColor(DIM);
-        box.addView(pass, gap(8));
+        LinearLayout box = card(24);
+        box.addView(t("تسجيل الدخول", 17, Ui.TEXT, true));
+        box.addView(t("أهلاً بيك تاني.", 12.5f, Ui.DIM, false), top(4));
 
-        final TextView err = label("", 12.5f, Color.parseColor("#FF7B7B"), false);
-        box.addView(err, gap(6));
+        box.addView(t("البريد الإلكتروني", 11.5f, Ui.DIM, false), top(18));
+        final EditText email = field("name@example.com", false);
+        box.addView(email, top(6));
+
+        box.addView(t("كلمة المرور", 11.5f, Ui.DIM, false), top(14));
+        final EditText pass = field("••••••••", true);
+        box.addView(pass, top(6));
+
+        final TextView err = t("", 12, Color.parseColor("#FF8080"), false);
+        box.addView(err, top(8));
 
         final Button go = new Button(this);
         go.setText("دخول");
-        go.setTextColor(Color.WHITE);
         go.setAllCaps(false);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ Color.parseColor("#3F6BFF"), Color.parseColor("#7C5BFF") });
-        bg.setCornerRadius(dp(14));
-        go.setBackground(bg);
-        box.addView(go, gap(10));
+        go.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        go.setTextColor(Color.WHITE);
+        go.setTypeface(Ui.bold(this));
+        go.setBackground(Ui.accent(this, 16));
+        box.addView(go, top(12));
+
+        l.addView(box, top(26));
+
+        TextView foot = t("منصة تبادل المعرفة بين الطلاب", 11, Ui.DIM, false);
+        foot.setGravity(Gravity.CENTER);
+        l.addView(foot, top(22));
 
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -170,11 +222,8 @@ public class MainActivity extends Activity {
                 pool.execute(new Runnable() {
                     @Override public void run() {
                         try {
-                            final JSONObject session = Api.signIn(e, p);
-                            Api.saveSession(MainActivity.this, session);
-                            runOnUiThread(new Runnable() {
-                                @Override public void run() { loadProfile(); }
-                            });
+                            Api.saveSession(MainActivity.this, Api.signIn(e, p));
+                            runOnUiThread(new Runnable() { @Override public void run() { loadProfile(); } });
                         } catch (final Exception ex) {
                             runOnUiThread(new Runnable() {
                                 @Override public void run() {
@@ -189,25 +238,36 @@ public class MainActivity extends Activity {
             }
         });
 
-        l.addView(box, gap(22));
-        TextView foot = label("لما تدخل، الإشعارات والتبادلات كلها في مكان واحد.", 12, DIM, false);
-        foot.setGravity(Gravity.CENTER);
-        l.addView(foot, gap(18));
-
-        setPage(s);
+        setPage(holder);
     }
+
+    private EditText field(String hint, boolean password) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        e.setTextColor(Ui.TEXT);
+        e.setHintTextColor(Color.parseColor("#4E5772"));
+        e.setTypeface(Ui.regular(this));
+        e.setBackground(Ui.solid(this, Color.parseColor("#080E1C"), 14));
+        e.setPadding(dp(14), dp(13), dp(14), dp(13));
+        e.setSingleLine(true);
+        e.setInputType(password
+                ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
+                : InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        return e;
+    }
+
+    // ------------------------------------------------------------------- data
 
     private void loadProfile() {
         final String uid = Api.userId(this);
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
-                    String raw = Api.get(MainActivity.this, "/rest/v1/profiles?select=full_name,bio,city,rating_avg,rating_count,completed_exchanges,is_admin&id=eq." + uid);
-                    JSONArray arr = new JSONArray(raw);
+                    JSONArray arr = new JSONArray(Api.get(MainActivity.this,
+                            "/rest/v1/profiles?select=full_name,bio,city,rating_avg,rating_count,completed_exchanges,is_admin&id=eq." + uid));
                     profile = arr.length() > 0 ? arr.getJSONObject(0) : new JSONObject();
-                    runOnUiThread(new Runnable() {
-                        @Override public void run() { buildNav(); showTab("home"); }
-                    });
+                    runOnUiThread(new Runnable() { @Override public void run() { buildNav(); showTab("home"); } });
                 } catch (final Exception ex) {
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
@@ -224,57 +284,79 @@ public class MainActivity extends Activity {
     private void buildNav() {
         nav.removeAllViews();
         nav.setVisibility(View.VISIBLE);
-        String[][] items = { { "home", "الرئيسية" }, { "browse", "استكشف" }, { "me", "حسابي" } };
-        for (final String[] it : items) {
-            final TextView t = label(it[1], 13, DIM, false);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, dp(10), 0, dp(10));
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { showTab(it[0]); }
+        String[] labels = { "الرئيسية", "استكشف", "حسابي" };
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            Ui.Icon icon = new Ui.Icon(this);
+            item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            TextView label = t(labels[i], 10.5f, Ui.DIM, false);
+            label.setGravity(Gravity.CENTER);
+            item.addView(label, top(5));
+            item.setTag(new Object[]{ icon, label });
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showTab(index == 0 ? "home" : index == 1 ? "browse" : "me"); }
             });
-            nav.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
     }
 
     private void showTab(String which) {
         tab = which;
         for (int i = 0; i < nav.getChildCount(); i++) {
-            TextView t = (TextView) nav.getChildAt(i);
+            LinearLayout item = (LinearLayout) nav.getChildAt(i);
+            Object[] tags = (Object[]) item.getTag();
             boolean on = (i == 0 && "home".equals(which)) || (i == 1 && "browse".equals(which)) || (i == 2 && "me".equals(which));
-            t.setTextColor(on ? TEXT : DIM);
-            t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            ((Ui.Icon) tags[0]).set(i, on ? Ui.BLUE : Ui.DIM);
+            ((TextView) tags[1]).setTextColor(on ? Ui.TEXT : Ui.DIM);
+            ((TextView) tags[1]).setTypeface(on ? Ui.bold(this) : Ui.regular(this));
         }
         if ("home".equals(which)) showHome();
         else if ("browse".equals(which)) showBrowse();
         else showMe();
     }
 
-    private String name() {
+    private String fullName() {
         String n = profile == null ? null : profile.optString("full_name", null);
-        return (n == null || n.length() == 0) ? "صاحبك" : n;
+        return (n == null || n.trim().isEmpty()) ? "صاحبك" : n.trim();
     }
 
+    private String firstName() { return fullName().split(" ")[0]; }
+
+    // ------------------------------------------------------------------- home
+
     private void showHome() {
-        ScrollView s = page();
-        LinearLayout l = innerOf(s);
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
 
-        l.addView(label("أهلاً " + name(), 22, TEXT, true));
-        l.addView(label("تعلّم حاجة. علّم حاجة.", 13, DIM, false), gap(4));
+        l.addView(brandRow(30));
+        l.addView(t("أهلاً، " + firstName(), 24, Ui.TEXT, true), top(22));
+        l.addView(t("تعلّم حاجة. علّم حاجة.", 13, Ui.DIM, false), top(4));
 
-        final LinearLayout stats = new LinearLayout(this);
+        final LinearLayout stats = card(20);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        l.addView(stats, gap(16));
-        stats.addView(statBox("عروضي", "…"), weightParams());
-        stats.addView(statBox("طلباتي", "…"), weightParams());
-        stats.addView(statBox("تبادلات", "…"), weightParams());
+        stats.addView(statTile("عروضي", "…"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(statTile("طلباتي", "…"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        stats.addView(statTile("تبادلات", "…"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        l.addView(stats, top(20));
 
-        l.addView(label("أحدث العروض", 16, TEXT, true), gap(24));
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(t("أحدث العروض", 15.5f, Ui.TEXT, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView more = t("استكشف", 12, Ui.BLUE, true);
+        more.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showTab("browse"); } });
+        head.addView(more);
+        l.addView(head, top(26));
+
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        l.addView(list, gap(10));
-        list.addView(label("بنجيب اللي متاح…", 13, DIM, false));
+        l.addView(list, top(12));
+        list.addView(t("بنجيب اللي متاح…", 13, Ui.DIM, false));
 
-        setPage(s);
+        setPage(holder);
 
         final String uid = Api.userId(this);
         pool.execute(new Runnable() {
@@ -284,9 +366,7 @@ public class MainActivity extends Activity {
                 try { offers = new JSONArray(Api.get(MainActivity.this, "/rest/v1/offers?select=id&user_id=eq." + uid + "&is_active=is.true")).length(); } catch (Exception ignored) { }
                 try { requests = new JSONArray(Api.get(MainActivity.this, "/rest/v1/learning_requests?select=id&user_id=eq." + uid + "&is_active=is.true")).length(); } catch (Exception ignored) { }
                 try { exchanges = new JSONArray(Api.get(MainActivity.this, "/rest/v1/exchange_participants?select=exchange_id&user_id=eq." + uid)).length(); } catch (Exception ignored) { }
-                try {
-                    feed = new JSONArray(Api.get(MainActivity.this, "/rest/v1/offers?select=subject_label,topic_label,profiles!offers_user_id_fkey(full_name,rating_avg)&is_active=is.true&user_id=neq." + uid + "&order=created_at.desc&limit=4"));
-                } catch (Exception ignored) { }
+                try { feed = new JSONArray(Api.get(MainActivity.this, "/rest/v1/offers?select=subject_label,topic_label,profiles!offers_user_id_fkey(full_name,rating_avg,rating_count)&is_active=is.true&user_id=neq." + uid + "&order=created_at.desc&limit=4")); } catch (Exception ignored) { }
 
                 final int fo = offers, fr = requests, fe = exchanges;
                 final JSONArray ff = feed;
@@ -297,23 +377,11 @@ public class MainActivity extends Activity {
                         setStat(stats, 2, String.valueOf(fe));
                         list.removeAllViews();
                         if (ff.length() == 0) {
-                            list.addView(label("مفيش عروض من حد تاني لسه.", 13, DIM, false));
+                            list.addView(t("مفيش عروض من حد تاني لسه.", 13, Ui.DIM, false));
                             return;
                         }
                         for (int i = 0; i < ff.length(); i++) {
-                            try {
-                                JSONObject o = ff.getJSONObject(i);
-                                LinearLayout row = card();
-                                row.addView(label(o.optString("subject_label", "عرض"), 15, TEXT, true));
-                                String topic = o.optString("topic_label", "");
-                                if (topic.length() > 0) row.addView(label(topic, 13, DIM, false), gap(4));
-                                JSONObject p = o.optJSONObject("profiles");
-                                String who = p == null ? "" : p.optString("full_name", "");
-                                double rating = p == null ? 0 : p.optDouble("rating_avg", 0);
-                                String meta = who + (rating > 0 ? "  ·  " + String.format(java.util.Locale.US, "%.1f", rating) : "");
-                                row.addView(label(meta, 12, DIM, false), gap(8));
-                                list.addView(row, gap(10));
-                            } catch (Exception ignored) { }
+                            try { list.addView(offerCard(ff.getJSONObject(i)), top(i == 0 ? 0 : 10)); } catch (Exception ignored) { }
                         }
                     }
                 });
@@ -321,35 +389,67 @@ public class MainActivity extends Activity {
         });
     }
 
-    private LinearLayout.LayoutParams weightParams() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p.setMarginEnd(dp(6));
-        p.setMarginStart(dp(6));
-        return p;
-    }
-
-    private LinearLayout statBox(String title, String value) {
-        LinearLayout l = card();
-        l.addView(label(value, 20, TEXT, true));
-        l.addView(label(title, 12, DIM, false), gap(2));
+    private LinearLayout statTile(String label, String value) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        TextView v = t(value, 21, Ui.TEXT, true);
+        v.setGravity(Gravity.CENTER);
+        TextView k = t(label, 11, Ui.DIM, false);
+        k.setGravity(Gravity.CENTER);
+        l.addView(v);
+        l.addView(k, top(3));
         return l;
     }
 
     private void setStat(LinearLayout stats, int index, String value) {
-        LinearLayout box = (LinearLayout) stats.getChildAt(index);
-        ((TextView) box.getChildAt(0)).setText(value);
+        LinearLayout tile = (LinearLayout) stats.getChildAt(index);
+        ((TextView) tile.getChildAt(0)).setText(value);
     }
 
+    private LinearLayout offerCard(JSONObject o) {
+        LinearLayout row = card(18);
+        String subject = o.optString("subject_label", "عرض");
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.addView(pill(subject));
+        row.addView(chipRow);
+
+        String topic = o.optString("topic_label", "");
+        row.addView(t(topic.isEmpty() ? subject : topic, 15, Ui.TEXT, true), top(10));
+
+        JSONObject p = o.optJSONObject("profiles");
+        String who = p == null ? "طالب" : p.optString("full_name", "طالب");
+        int rc = p == null ? 0 : p.optInt("rating_count", 0);
+        double rating = p == null ? 0 : p.optDouble("rating_avg", 0);
+
+        LinearLayout teacher = new LinearLayout(this);
+        teacher.setOrientation(LinearLayout.HORIZONTAL);
+        teacher.setGravity(Gravity.CENTER_VERTICAL);
+        teacher.addView(avatar(who, 26));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        np.setMarginStart(dp(9));
+        teacher.addView(t(who, 12.5f, Ui.DIM, false), np);
+        String score = rc > 0 ? String.format(Locale.US, "%.1f", rating) + "  ★" : "جديد";
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.setMarginStart(dp(10));
+        teacher.addView(t(score, 11.5f, rc > 0 ? Ui.GOLD : Ui.DIM, false), sp);
+        row.addView(teacher, top(12));
+        return row;
+    }
+
+    // ----------------------------------------------------------------- browse
+
     private void showBrowse() {
-        ScrollView s = page();
-        LinearLayout l = innerOf(s);
-        l.addView(label("استكشف", 22, TEXT, true));
-        l.addView(label("كل العروض المفتوحة على المنصة.", 13, DIM, false), gap(4));
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        l.addView(t("استكشف", 24, Ui.TEXT, true));
+        final TextView count = t("بنجيب العروض…", 12.5f, Ui.DIM, false);
+        l.addView(count, top(5));
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        l.addView(list, gap(16));
-        list.addView(label("بنجيب العروض…", 13, DIM, false));
-        setPage(s);
+        l.addView(list, top(18));
+        setPage(holder);
 
         final String uid = Api.userId(this);
         pool.execute(new Runnable() {
@@ -364,23 +464,11 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         list.removeAllViews();
-                        if (fe != null) { list.addView(label("مش قادرين نجيب العروض دلوقتي.", 13, DIM, false)); return; }
-                        if (fa.length() == 0) { list.addView(label("مفيش عروض لسه.", 13, DIM, false)); return; }
+                        if (fe != null) { count.setText("تعذّر التحميل"); list.addView(t("مش قادرين نجيب العروض دلوقتي.", 13, Ui.DIM, false)); return; }
+                        if (fa.length() == 0) { count.setText("مفيش عروض"); list.addView(t("مفيش عروض لسه.", 13, Ui.DIM, false)); return; }
+                        count.setText(fa.length() + " عرض متاح");
                         for (int i = 0; i < fa.length(); i++) {
-                            try {
-                                JSONObject o = fa.getJSONObject(i);
-                                LinearLayout row = card();
-                                row.addView(label(o.optString("subject_label", "عرض"), 15, TEXT, true));
-                                String topic = o.optString("topic_label", "");
-                                if (topic.length() > 0) row.addView(label(topic, 13, DIM, false), gap(4));
-                                JSONObject p = o.optJSONObject("profiles");
-                                String who = p == null ? "" : p.optString("full_name", "");
-                                int rc = p == null ? 0 : p.optInt("rating_count", 0);
-                                double rating = p == null ? 0 : p.optDouble("rating_avg", 0);
-                                String meta = who + (rc > 0 ? "  ·  " + String.format(java.util.Locale.US, "%.1f", rating) + " (" + rc + ")" : "  ·  جديد");
-                                row.addView(label(meta, 12, DIM, false), gap(8));
-                                list.addView(row, gap(10));
-                            } catch (Exception ignored) { }
+                            try { list.addView(offerCard(fa.getJSONObject(i)), top(i == 0 ? 0 : 10)); } catch (Exception ignored) { }
                         }
                     }
                 });
@@ -388,33 +476,52 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void showMe() {
-        ScrollView s = page();
-        LinearLayout l = innerOf(s);
-        l.addView(label("حسابي", 22, TEXT, true));
+    // --------------------------------------------------------------------- me
 
-        LinearLayout box = card();
-        box.addView(label(name(), 18, TEXT, true), gap(6));
+    private void showMe() {
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        l.addView(t("حسابي", 24, Ui.TEXT, true));
+
+        LinearLayout box = card(22);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(avatar(fullName(), 56));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(t(fullName(), 18, Ui.TEXT, true));
         String city = profile == null ? "" : profile.optString("city", "");
-        if (city.length() > 0) box.addView(label(city, 12.5f, DIM, false), gap(2));
+        col.addView(t(city.isEmpty() ? "طالب على تبادل" : city, 12, Ui.DIM, false), top(3));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cp.setMarginStart(dp(14));
+        head.addView(col, cp);
+        box.addView(head);
+
         int rc = profile == null ? 0 : profile.optInt("rating_count", 0);
         double rating = profile == null ? 0 : profile.optDouble("rating_avg", 0);
-        String ratingText = rc > 0 ? String.format(java.util.Locale.US, "%.1f", rating) + " من 5  ·  " + rc + " تقييم" : "لسه مفيش تقييمات";
-        box.addView(label(ratingText, 13, DIM, false), gap(8));
-        box.addView(label("تبادلات مكتملة: " + (profile == null ? 0 : profile.optInt("completed_exchanges", 0)), 13, DIM, false), gap(4));
+        box.addView(divider(1));
+        LinearLayout numbers = new LinearLayout(this);
+        numbers.setOrientation(LinearLayout.HORIZONTAL);
+        numbers.addView(statTile("التقييم", rc > 0 ? String.format(Locale.US, "%.1f", rating) : "—"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTile("تقييمات", String.valueOf(rc)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTile("تبادلات مكتملة", String.valueOf(profile == null ? 0 : profile.optInt("completed_exchanges", 0))), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(numbers);
+
         String bio = profile == null ? "" : profile.optString("bio", "");
-        if (bio.length() > 0) box.addView(label(bio, 13, TEXT, false), gap(10));
-        l.addView(box, gap(16));
+        if (!bio.trim().isEmpty()) {
+            box.addView(divider(1));
+            box.addView(t(bio, 13, Ui.TEXT, false));
+        }
+        l.addView(box, top(18));
 
         Button out = new Button(this);
         out.setText("خروج");
         out.setAllCaps(false);
-        out.setTextColor(TEXT);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#131A2B"));
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), LINE);
-        out.setBackground(bg);
+        out.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        out.setTextColor(Ui.TEXT);
+        out.setTypeface(Ui.regular(this));
+        out.setBackground(Ui.solid(this, Color.parseColor("#101828"), 16));
         out.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Api.clear(MainActivity.this);
@@ -422,13 +529,13 @@ public class MainActivity extends Activity {
                 showAuth();
             }
         });
-        l.addView(out, gap(18));
+        l.addView(out, top(20));
 
-        TextView foot = label("تبادل — منصة تبادل المعرفة بين الطلاب.", 11.5f, DIM, false);
+        TextView foot = t("تبادل — منصة تبادل المعرفة بين الطلاب", 11, Ui.DIM, false);
         foot.setGravity(Gravity.CENTER);
-        l.addView(foot, gap(22));
+        l.addView(foot, top(22));
 
-        setPage(s);
+        setPage(holder);
     }
 
     @Override
