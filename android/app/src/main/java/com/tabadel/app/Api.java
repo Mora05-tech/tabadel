@@ -19,6 +19,10 @@ final class Api {
 
     private Api() { }
 
+    /** Test seam: when set, every request goes through it instead of the network. */
+    interface Transport { String send(String method, String path, String body, String bearer) throws Exception; }
+    static Transport transport;
+
     static class ApiException extends Exception {
         final int code;
         ApiException(int code, String body) { super(body); this.code = code; }
@@ -62,6 +66,7 @@ final class Api {
     }
 
     private static String send(String method, String path, String body, String bearer) throws Exception {
+        if (transport != null) return transport.send(method, path, body, bearer);
         HttpURLConnection con = (HttpURLConnection) new URL(BASE + path).openConnection();
         con.setRequestMethod(method);
         con.setConnectTimeout(15000);

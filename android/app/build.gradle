@@ -1,5 +1,10 @@
 plugins { id 'com.android.application' }
 
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.robolectric:robolectric:4.13'
+}
+
 def ksPath = System.getenv('ANDROID_KS_PATH')
 
 android {
@@ -32,6 +37,13 @@ android {
     release {
       minifyEnabled false
       if (ksPath != null) signingConfig signingConfigs.stable
+    }
+  }
+
+  testOptions {
+    unitTests {
+      includeAndroidResources = true
+      returnDefaultValues = true
     }
   }
 
