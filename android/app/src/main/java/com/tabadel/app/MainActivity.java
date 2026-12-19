@@ -409,6 +409,13 @@ public class MainActivity extends Activity {
         return l;
     }
 
+
+    private LinearLayout statTileLtr(String label, String value) {
+        LinearLayout tile = statTile(label, value);
+        ((TextView) tile.getChildAt(0)).setTextDirection(View.TEXT_DIRECTION_LTR);
+        return tile;
+    }
+
     private void setStat(LinearLayout stats, int index, String value) {
         LinearLayout tile = (LinearLayout) stats.getChildAt(index);
         ((TextView) tile.getChildAt(0)).setText(value);
@@ -440,7 +447,10 @@ public class MainActivity extends Activity {
         String score = rc > 0 ? Ui.rating(rating) + "  ★" : "جديد";
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.setMarginStart(dp(10));
-        teacher.addView(t(score, 11.5f, rc > 0 ? Ui.GOLD : Ui.DIM, false), sp);
+        TextView scoreView = t(score, 11.5f, rc > 0 ? Ui.GOLD : Ui.DIM, false);
+        // a number keeps its own order inside Arabic text: ٥٫٠, never ٠٫٥
+        scoreView.setTextDirection(View.TEXT_DIRECTION_LTR);
+        teacher.addView(scoreView, sp);
         row.addView(teacher, top(12));
         return row;
     }
@@ -510,7 +520,7 @@ public class MainActivity extends Activity {
         box.addView(divider(1));
         LinearLayout numbers = new LinearLayout(this);
         numbers.setOrientation(LinearLayout.HORIZONTAL);
-        numbers.addView(statTile("التقييم", rc > 0 ? Ui.rating(rating) : "—"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTileLtr("التقييم", rc > 0 ? Ui.rating(rating) : "—"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         numbers.addView(statTile("تقييمات", Ui.digits(rc)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         numbers.addView(statTile("تبادلات مكتملة", Ui.digits(profile == null ? 0 : profile.optInt("completed_exchanges", 0))), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(numbers);
