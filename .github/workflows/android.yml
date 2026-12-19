@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,7 +34,55 @@ jobs:
       - name: build
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
+      - name: test account
+        run: |
+          set -e
+          EMAIL="shot.$(date +%s)@example.com"
+          RESP=$(curl -s -X POST "https://oyfyuqdcjvqqrxangfga.supabase.co/auth/v1/signup" \
+            -H "apikey: sb_publishable_9zEx1EhmfP6gA9_GbRClqA_A6D7uMHw" \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"TabadelShots2026\",\"data\":{\"full_name\":\"مستخدم تجربة\"}}")
+          echo "SHOT_EMAIL=$EMAIL" >> "$GITHUB_ENV"
+          echo "SHOT_TOKEN=$(echo "$RESP" | jq -r .access_token)" >> "$GITHUB_ENV"
+          echo "SHOT_REFRESH=$(echo "$RESP" | jq -r .refresh_token)" >> "$GITHUB_ENV"
+          echo "SHOT_UID=$(echo "$RESP" | jq -r .user.id)" >> "$GITHUB_ENV"
+      - name: emulator screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: |
+            mkdir -p shots
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.tabadel.app/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > shots/01-auth.png || true
+            printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"token\">$SHOT_TOKEN</string><string name=\"refresh\">$SHOT_REFRESH</string><string name=\"uid\">$SHOT_UID</string></map>" > /tmp/tabadel.xml
+            adb push /tmp/tabadel.xml /data/local/tmp/tabadel.xml
+            adb shell "run-as com.tabadel.app mkdir -p shared_prefs"
+            adb shell "run-as com.tabadel.app cp /data/local/tmp/tabadel.xml shared_prefs/tabadel.xml"
+            adb shell am force-stop com.tabadel.app
+            adb shell am start -n com.tabadel.app/.MainActivity
+            sleep 9
+            adb exec-out screencap -p > shots/02-home.png || true
+            adb shell input tap 540 2250
+            sleep 4
+            adb exec-out screencap -p > shots/03-browse.png || true
+            adb shell input tap 180 2250
+            sleep 4
+            adb exec-out screencap -p > shots/04-me.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: warn
       - name: publish
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android
@@ -42,3 +90,8 @@ jobs:
           body: "أحدث نسخة من تطبيق تبادل."
           files: android/app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
+      - name: cleanup test account
+        if: always()
+        run: |
+          curl -s -o /dev/null -X DELETE "https://oyfyuqdcjvqqrxangfga.supabase.co/auth/v1/admin/users/$SHOT_UID" \
+            -H "apikey: sb_publishable_9zEx1EhmfP6gA9_GbRClqA_A6D7uMHw" || true
