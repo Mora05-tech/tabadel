@@ -414,6 +414,360 @@ public class MainActivity extends Activity {
         name.requestFocus();
     }
 
+    // ------------------------------------------------------------- posting
+
+    private static final String[] LEVELS = { "بدون تحديد", "مبتدئ", "متوسط", "متقدم", "أي مستوى" };
+    private static final String[] LANGS = { "العربية", "English", "Français", "أخرى" };
+    private static final String[] LANG_VALUES = { "ar", "en", "fr", "other" };
+    private static final String[] METHODS = { "أونلاين", "حضوري", "الاتنين" };
+    private static final String[] METHOD_VALUES = { "online", "in_person", "either" };
+    private static final String[] DURATIONS = { "٣٠ دقيقة", "٤٥ دقيقة", "٦٠ دقيقة", "٩٠ دقيقة", "١٢٠ دقيقة" };
+    private static final String[] DURATION_VALUES = { "30", "45", "60", "90", "120" };
+
+    private TextView pickerRow(LinearLayout box, String label, final String[] options, final String[] values, String initial, final String[] holder) {
+        box.addView(t(label, 11.5f, Ui.DIM, false), top(14));
+        int index = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(initial)) index = i;
+        holder[0] = values[index];
+        final TextView value = t(options[index], 14.5f, Ui.TEXT, false);
+        value.setBackground(Ui.solid(this, Color.parseColor("#080E1C"), 14));
+        value.setPadding(dp(14), dp(13), dp(14), dp(13));
+        value.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int current = 0;
+                for (int i = 0; i < values.length; i++) if (values[i].equals(holder[0])) current = i;
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(options[0])
+                        .setSingleChoiceItems(options, current, new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int which) {
+                                holder[0] = values[which];
+                                value.setText(options[which]);
+                                d.dismiss();
+                            }
+                        })
+                        .show();
+            }
+        });
+        box.addView(value, top(6));
+        return value;
+    }
+
+    private EditText area(String hint, int lines) {
+        EditText e = field(hint, false);
+        e.setSingleLine(false);
+        e.setMinLines(lines);
+        e.setGravity(Gravity.TOP | Gravity.START);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        return e;
+    }
+
+    private void showPostForm(final String kind, final String editId) {
+        final boolean isOffer = "offer".equals(kind);
+        if (editId != null) {
+            FrameLayout loading = new FrameLayout(this);
+            LinearLayout box = page(loading);
+            box.addView(t("بنجهّز الصفحة…", 13, Ui.DIM, false));
+            setPage(loading);
+            final String path = "/rest/v1/" + (isOffer ? "offers" : "learning_requests") + "?select=*&id=eq." + editId;
+            pool.execute(new Runnable() {
+                @Override public void run() {
+                    JSONObject existing = null;
+                    try {
+                        JSONArray arr = new JSONArray(Api.get(MainActivity.this, path));
+                        if (arr.length() > 0) existing = arr.getJSONObject(0);
+                    } catch (Exception ignored) { }
+                    final JSONObject e = existing;
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() { buildPostForm(kind, editId, e); }
+                    });
+                }
+            });
+            return;
+        }
+        buildPostForm(kind, editId, null);
+    }
+
+    private void buildPostForm(final String kind, final String editId, JSONObject existing) {
+        final boolean isOffer = "offer".equals(kind);
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+
+        String title = editId != null
+                ? (isOffer ? "تعديل العرض" : "تعديل الطلب")
+                : (isOffer ? "اعرض اللي بتعرفه" : "اطلب اللي محتاجه");
+        String sub = isOffer
+                ? "مهارة واحدة تكفي. اكتبها زي ما هتقولها لصاحبك."
+                : "اكتب اللي محتاج تتعلمه بالظبط.";
+
+        TextView back = t("رجوع", 13, Ui.BLUE, true);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showTab("home"); }
+        });
+        l.addView(back);
+        l.addView(t(title, 24, Ui.TEXT, true), top(10));
+        l.addView(t(sub, 13, Ui.DIM, false), top(5));
+
+        LinearLayout box = card(22);
+        l.addView(box, top(18));
+
+        box.addView(t(isOffer ? "المهارة اللي بتعلّمها" : "المهارة اللي محتاجها", 11.5f, Ui.DIM, false));
+        final EditText skill = field(isOffer ? "مثال: تصميم واجهات، إنجليزي محادثة، Excel" : "مثال: إنجليزي محادثة، محاسبة", false);
+        box.addView(skill, top(6));
+
+        box.addView(t("المجال (اختياري)", 11.5f, Ui.DIM, false), top(14));
+        final LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setPadding(0, dp(8), 0, 0);
+        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chips);
+        box.addView(chipScroll);
+        final String[] domainId = { existing == null ? "" : existing.optString("domain_id", "") };
+        chips.addView(t("بنجيب المجالات…", 12, Ui.DIM, false));
+        loadDomains(chips, domainId);
+
+        box.addView(t(isOffer ? "بتعلّم إيه بالظبط (اختياري)" : "محتاج تتعلمه بالظبط (اختياري)", 11.5f, Ui.DIM, false), top(14));
+        final EditText topic = field("مثال: من الصفر لحد أول مشروع", false);
+        box.addView(topic, top(6));
+
+        box.addView(t("تفاصيل (اختياري)", 11.5f, Ui.DIM, false), top(14));
+        final EditText desc = area("طريقة الشرح، المستوى اللي بتبدأ منه، أي حاجة تساعد.", 3);
+        box.addView(desc, top(6));
+
+        final String[] level = { existing == null ? "" : (isOffer ? existing.optString("experience_level", "") : existing.optString("level", "")) };
+        final String[] lang = { existing == null ? "ar" : (isOffer ? existing.optString("language", "ar") : existing.optString("preferred_language", "ar")) };
+        final String[] method = { existing == null ? "online" : (isOffer ? existing.optString("teaching_method", "online") : existing.optString("preferred_method", "online")) };
+        final String[] duration = { existing == null ? "60" : String.valueOf(existing.optInt("duration_minutes", 60)) };
+
+        pickerRow(box, "المستوى", LEVELS, new String[] { "", "مبتدئ", "متوسط", "متقدم", "أي مستوى" }, level[0], level);
+        pickerRow(box, "لغة الشرح", LANGS, LANG_VALUES, lang[0], lang);
+        pickerRow(box, "طريقة التبادل", METHODS, METHOD_VALUES, method[0], method);
+        if (isOffer) pickerRow(box, "مدة الجلسة", DURATIONS, DURATION_VALUES, duration[0], duration);
+
+        box.addView(t("الوقت المناسب (اختياري)", 11.5f, Ui.DIM, false), top(14));
+        final EditText avail = field("مثال: السبت والاثنين بعد ٨ بالليل", false);
+        box.addView(avail, top(6));
+
+        final TextView err = t("", 12, Color.parseColor("#FF8080"), false);
+        err.setHeight(dp(20));
+        err.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(err, top(8));
+
+        if (existing != null) {
+            skill.setText(existing.optString("subject_label", ""));
+            topic.setText(existing.optString("topic_label", ""));
+            desc.setText(existing.optString("description", ""));
+            avail.setText(existing.optString("availability_note", ""));
+        }
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        final Button save = new Button(this);
+        save.setText("حفظ");
+        save.setAllCaps(false);
+        save.setTextColor(Color.WHITE);
+        save.setTypeface(Ui.bold(this));
+        save.setBackground(Ui.accent(this, 16));
+        actions.addView(save, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button cancel = new Button(this);
+        cancel.setText("إلغاء");
+        cancel.setAllCaps(false);
+        cancel.setTextColor(Ui.DIM);
+        cancel.setTypeface(Ui.regular(this));
+        cancel.setBackground(Ui.solid(this, Color.parseColor("#101828"), 16));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cp.setMarginStart(dp(10));
+        actions.addView(cancel, cp);
+        box.addView(actions, top(10));
+
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showTab("home"); }
+        });
+
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final String name = skill.getText().toString().trim();
+                final String details = desc.getText().toString().trim();
+                if (name.length() < 2) { err.setText("اكتب المهارة الأول (حرفين على الأقل)."); return; }
+                if (details.length() > 1200) { err.setText("الوصف طويل جدًا."); return; }
+                save.setEnabled(false);
+                save.setText("لحظة…");
+                pool.execute(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            JSONObject p = new JSONObject();
+                            p.put("subject_label", name);
+                            p.put("domain_id", domainId[0].isEmpty() ? JSONObject.NULL : domainId[0]);
+                            p.put("topic_label", topic.getText().toString().trim().isEmpty() ? JSONObject.NULL : topic.getText().toString().trim());
+                            p.put("description", details.isEmpty() ? JSONObject.NULL : details);
+                            if (isOffer) {
+                                p.put("experience_level", level[0].isEmpty() ? JSONObject.NULL : level[0]);
+                                p.put("language", lang[0]);
+                                p.put("teaching_method", method[0]);
+                                p.put("duration_minutes", Integer.parseInt(duration[0]));
+                            } else {
+                                p.put("level", level[0].isEmpty() ? JSONObject.NULL : level[0]);
+                                p.put("preferred_language", lang[0]);
+                                p.put("preferred_method", method[0]);
+                            }
+                            p.put("availability_note", avail.getText().toString().trim().isEmpty() ? JSONObject.NULL : avail.getText().toString().trim());
+                            String table = isOffer ? "offers" : "learning_requests";
+                            if (editId != null) {
+                                Api.patch(MainActivity.this, "/rest/v1/" + table + "?id=eq." + editId, p.toString());
+                            } else {
+                                p.put("user_id", Api.userId(MainActivity.this));
+                                Api.post(MainActivity.this, "/rest/v1/" + table, p.toString());
+                            }
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() { showMyPosts(); }
+                            });
+                        } catch (final Exception ex) {
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    save.setEnabled(true);
+                                    save.setText("حفظ");
+                                    String m = String.valueOf(ex.getMessage());
+                                    if (m.length() > 120) m = m.substring(0, 120);
+                                    err.setText(m);
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+        setPage(holder);
+    }
+
+    private void loadDomains(final LinearLayout chips, final String[] selected) {
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                JSONArray arr = new JSONArray();
+                try {
+                    arr = new JSONArray(Api.get(MainActivity.this, "/rest/v1/domains?select=id,name_ar&order=sort"));
+                } catch (Exception ignored) { }
+                final JSONArray list = arr;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        chips.removeAllViews();
+                        if (list.length() == 0) { chips.addView(t("مفيش مجالات", 12, Ui.DIM, false)); return; }
+                        for (int i = 0; i < list.length(); i++) {
+                            try {
+                                final JSONObject d = list.getJSONObject(i);
+                                final String id = d.getString("id");
+                                final TextView chip = t(d.optString("name_ar", ""), 12.5f, Ui.DIM, false);
+                                final boolean on = id.equals(selected[0]);
+                                chip.setTextColor(on ? Color.parseColor("#9DB4FF") : Ui.DIM);
+                                chip.setBackground(Ui.solid(MainActivity.this, on ? Color.parseColor("#141F3C") : Color.parseColor("#0C1424"), 12));
+                                chip.setPadding(dp(12), dp(7), dp(12), dp(7));
+                                chip.setOnClickListener(new View.OnClickListener() {
+                                    @Override public void onClick(View v) {
+                                        selected[0] = id.equals(selected[0]) ? "" : id;
+                                        loadDomains(chips, selected);
+                                    }
+                                });
+                                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                                lp.setMarginEnd(dp(8));
+                                chips.addView(chip, lp);
+                            } catch (Exception ignored) { }
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void showMyPosts() {
+        FrameLayout holder = new FrameLayout(this);
+        LinearLayout l = page(holder);
+        l.addView(t("عروضي وطلباتي", 24, Ui.TEXT, true));
+        l.addView(t("اللي منشور باسمك على تبادل.", 13, Ui.DIM, false), top(5));
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        Button offer = new Button(this);
+        offer.setText("اعرض مهارة");
+        offer.setAllCaps(false);
+        offer.setTextColor(Color.WHITE);
+        offer.setTypeface(Ui.bold(this));
+        offer.setBackground(Ui.accent(this, 16));
+        buttons.addView(offer, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button request = new Button(this);
+        request.setText("اطلب مهارة");
+        request.setAllCaps(false);
+        request.setTextColor(Ui.TEXT);
+        request.setTypeface(Ui.regular(this));
+        request.setBackground(Ui.solid(this, Color.parseColor("#101828"), 16));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rp.setMarginStart(dp(10));
+        buttons.addView(request, rp);
+        l.addView(buttons, top(16));
+
+        offer.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showPostForm("offer", null); }
+        });
+        request.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showPostForm("request", null); }
+        });
+
+        final LinearLayout offersList = new LinearLayout(this);
+        offersList.setOrientation(LinearLayout.VERTICAL);
+        l.addView(t("عروضي", 16, Ui.TEXT, true), top(24));
+        l.addView(offersList, top(10));
+
+        final LinearLayout requestsList = new LinearLayout(this);
+        requestsList.setOrientation(LinearLayout.VERTICAL);
+        l.addView(t("طلباتي", 16, Ui.TEXT, true), top(24));
+        l.addView(requestsList, top(10));
+
+        setPage(holder);
+
+        final String uid = Api.userId(this);
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                JSONArray mine = new JSONArray(), wanted = new JSONArray();
+                try { mine = new JSONArray(Api.get(MainActivity.this, "/rest/v1/offers?select=id,subject_label,topic_label,is_active&user_id=eq." + uid + "&order=created_at.desc")); } catch (Exception ignored) { }
+                try { wanted = new JSONArray(Api.get(MainActivity.this, "/rest/v1/learning_requests?select=id,subject_label,topic_label,is_active&user_id=eq." + uid + "&order=created_at.desc")); } catch (Exception ignored) { }
+                final JSONArray f1 = mine, f2 = wanted;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        fillMyList(offersList, f1, "offer");
+                        fillMyList(requestsList, f2, "request");
+                    }
+                });
+            }
+        });
+    }
+
+    private void fillMyList(LinearLayout into, JSONArray items, final String kind) {
+        into.removeAllViews();
+        if (items.length() == 0) {
+            into.addView(t(kind.equals("offer") ? "مفيش عروض لسه." : "مفيش طلبات لسه.", 13, Ui.DIM, false));
+            return;
+        }
+        for (int i = 0; i < items.length(); i++) {
+            try {
+                final JSONObject o = items.getJSONObject(i);
+                LinearLayout row = card(18);
+                row.addView(t(o.optString("subject_label", ""), 15, Ui.TEXT, true));
+                String topic = o.optString("topic_label", "");
+                if (!topic.isEmpty()) row.addView(t(topic, 13, Ui.DIM, false), top(4));
+                if (!o.optBoolean("is_active", true)) row.addView(t("متوقف", 11.5f, Ui.DIM, false), top(6));
+                TextView edit = t("تعديل", 12.5f, Ui.BLUE, true);
+                edit.setPadding(0, dp(10), 0, 0);
+                edit.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        try { showPostForm(kind, o.getString("id")); } catch (Exception ignored) { }
+                    }
+                });
+                row.addView(edit);
+                into.addView(row, top(i == 0 ? 0 : 10));
+            } catch (Exception ignored) { }
+        }
+    }
+
+
     private EditText field(String hint, boolean password) {
         EditText e = new EditText(this);
         e.setHint(hint);
@@ -547,6 +901,32 @@ public class MainActivity extends Activity {
         l.addView(brandRow(30));
         l.addView(t("أهلاً، " + firstName(), 24, Ui.TEXT, true), top(22));
         l.addView(t("تعلّم حاجة. علّم حاجة.", 13, Ui.DIM, false), top(4));
+
+        LinearLayout ctas = new LinearLayout(this);
+        ctas.setOrientation(LinearLayout.HORIZONTAL);
+        Button offerBtn = new Button(this);
+        offerBtn.setText("اعرض مهارة");
+        offerBtn.setAllCaps(false);
+        offerBtn.setTextColor(Color.WHITE);
+        offerBtn.setTypeface(Ui.bold(this));
+        offerBtn.setBackground(Ui.accent(this, 16));
+        ctas.addView(offerBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button reqBtn = new Button(this);
+        reqBtn.setText("اطلب مهارة");
+        reqBtn.setAllCaps(false);
+        reqBtn.setTextColor(Ui.TEXT);
+        reqBtn.setTypeface(Ui.regular(this));
+        reqBtn.setBackground(Ui.solid(this, Color.parseColor("#101828"), 16));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rlp.setMarginStart(dp(10));
+        ctas.addView(reqBtn, rlp);
+        l.addView(ctas, top(16));
+        offerBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showPostForm("offer", null); }
+        });
+        reqBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showPostForm("request", null); }
+        });
 
         final LinearLayout stats = card(20);
         stats.setOrientation(LinearLayout.HORIZONTAL);
@@ -737,6 +1117,18 @@ public class MainActivity extends Activity {
             box.addView(t(bio, 13, Ui.TEXT, false));
         }
         l.addView(box, top(18));
+
+        Button mine = new Button(this);
+        mine.setText("عروضي وطلباتي");
+        mine.setAllCaps(false);
+        mine.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        mine.setTextColor(Color.WHITE);
+        mine.setTypeface(Ui.bold(this));
+        mine.setBackground(Ui.accent(this, 16));
+        mine.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showMyPosts(); }
+        });
+        l.addView(mine, top(18));
 
         Button out = new Button(this);
         out.setText("خروج");

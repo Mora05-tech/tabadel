@@ -59,6 +59,9 @@ public class ScreensTest {
                 if (path.startsWith("/auth/v1/token")) {
                     return "{\"access_token\":\"t\",\"refresh_token\":\"r\",\"user\":{\"id\":\"u-1\"}}";
                 }
+                if (path.contains("/rest/v1/domains")) {
+                    return "[{\"id\":\"d1\",\"name_ar\":\"الذكاء الاصطناعي وتحليل البيانات\"},{\"id\":\"d2\",\"name_ar\":\"البرمجة والتقنية\"},{\"id\":\"d3\",\"name_ar\":\"اللغات\"},{\"id\":\"d4\",\"name_ar\":\"التصميم والجرافيك\"},{\"id\":\"d5\",\"name_ar\":\"الأعمال والتسويق\"}]";
+                }
                 if (path.contains("/rest/v1/profiles")) {
                     return "[{\"full_name\":\"سارة أحمد\",\"bio\":\"طالبة صيدلة، بشرح كيمياء عضوية بهدوء وبالرسم.\",\"country\":\"أسيوط\",\"rating_avg\":4.8,\"rating_count\":6,\"completed_exchanges\":9,\"is_admin\":false}]";
                 }
@@ -89,6 +92,16 @@ public class ScreensTest {
         shoot(c2.get(), "03-home");
 
         Activity a = c2.get();
+        clickText(a, "اعرض مهارة");
+        pump();
+        shoot(a, "06-post-offer");
+        clickText(a, "رجوع");
+        pump();
+        clickText(a, "اطلب مهارة");
+        pump();
+        shoot(a, "07-post-request");
+        clickText(a, "رجوع");
+        pump();
         tapTab(a, 1);
         pump();
         shoot(a, "04-browse");

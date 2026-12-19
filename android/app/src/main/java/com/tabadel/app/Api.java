@@ -62,9 +62,21 @@ final class Api {
         return new JSONObject(send("POST", "/auth/v1/signup", body.toString(), null));
     }
 
+    static String post(Context c, String path, String body) throws Exception {
+        return withAuth(c, "POST", path, body);
+    }
+
+    static String patch(Context c, String path, String body) throws Exception {
+        return withAuth(c, "PATCH", path, body);
+    }
+
     static String get(Context c, String path) throws Exception {
+        return withAuth(c, "GET", path, null);
+    }
+
+    private static String withAuth(Context c, String method, String path, String body) throws Exception {
         try {
-            return send("GET", path, null, token(c));
+            return send(method, path, body, token(c));
         } catch (ApiException e) {
             // only a real 401 is an expired token; a 400/403/404 is a different problem
             if (e.code != 401 || refresh(c) == null) throw e;
@@ -75,7 +87,7 @@ final class Api {
             } catch (Exception refreshFailed) {
                 throw e;   // the refresh itself was refused: the session really is gone
             }
-            return send("GET", path, null, token(c));
+            return send(method, path, body, token(c));
         }
     }
 
