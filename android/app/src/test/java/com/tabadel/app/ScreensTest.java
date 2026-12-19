@@ -139,7 +139,7 @@ public class ScreensTest {
     }
 
     private boolean clickText(View v, String needle) {
-        if (v instanceof android.widget.TextView) {
+        if (v instanceof android.widget.TextView && v.hasOnClickListeners()) {
             CharSequence t = ((android.widget.TextView) v).getText();
             if (t != null && t.toString().contains(needle)) { v.performClick(); return true; }
         }
