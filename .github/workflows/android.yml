@@ -17,10 +17,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: sdk
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
       - name: build
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
@@ -29,6 +33,6 @@ jobs:
         with:
           tag_name: android
           name: TABADEL Android
-          body: "أحدث نسخة من تطبيق تبادل. التطبيق يحمّل الموقع، فأي تغيير في الموقع يوصله من غير تحديث."
+          body: "أحدث نسخة من تطبيق تبادل."
           files: android/app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
