@@ -43,6 +43,34 @@ final class Ui {
         return bold;
     }
 
+
+    /** Arabic-Indic digits, as he writes numbers in the interface. */
+    static String digits(String value) {
+        StringBuilder b = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            b.append(ch >= '0' && ch <= '9' ? (char) ('\u0660' + (ch - '0')) : ch);
+        }
+        return b.toString();
+    }
+
+    static String digits(int n) { return digits(String.valueOf(n)); }
+
+    /** A rating with the Arabic decimal separator, so 5.0 never collapses to 50. */
+    static String rating(double value) {
+        String s = String.format(java.util.Locale.US, "%.1f", value);
+        return digits(s.replace('.', '\u066B'));
+    }
+
+    /** Arabic agreement for a count: one, two, three-to-ten, eleven and up. */
+    static String count(int n, String one, String two, String few, String many) {
+        if (n == 0) return "مفيش";
+        if (n == 1) return one;
+        if (n == 2) return two;
+        if (n >= 3 && n <= 10) return digits(n) + " " + few;
+        return digits(n) + " " + many;
+    }
+
     static int dp(Context c, float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
     }

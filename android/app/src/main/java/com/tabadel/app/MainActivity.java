@@ -379,9 +379,9 @@ public class MainActivity extends Activity {
                 final JSONArray ff = feed;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        setStat(stats, 0, String.valueOf(fo));
-                        setStat(stats, 1, String.valueOf(fr));
-                        setStat(stats, 2, String.valueOf(fe));
+                        setStat(stats, 0, Ui.digits(fo));
+                        setStat(stats, 1, Ui.digits(fr));
+                        setStat(stats, 2, Ui.digits(fe));
                         list.removeAllViews();
                         if (ff.length() == 0) {
                             list.addView(t("مفيش عروض من حد تاني لسه.", 13, Ui.DIM, false));
@@ -437,7 +437,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.setMarginStart(dp(9));
         teacher.addView(t(who, 12.5f, Ui.DIM, false), np);
-        String score = rc > 0 ? String.format(Locale.US, "%.1f", rating) + "  ★" : "جديد";
+        String score = rc > 0 ? Ui.rating(rating) + "  ★" : "جديد";
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.setMarginStart(dp(10));
         teacher.addView(t(score, 11.5f, rc > 0 ? Ui.GOLD : Ui.DIM, false), sp);
@@ -473,7 +473,7 @@ public class MainActivity extends Activity {
                         list.removeAllViews();
                         if (fe != null) { count.setText("تعذّر التحميل"); list.addView(t("مش قادرين نجيب العروض دلوقتي.", 13, Ui.DIM, false)); return; }
                         if (fa.length() == 0) { count.setText("مفيش عروض"); list.addView(t("مفيش عروض لسه.", 13, Ui.DIM, false)); return; }
-                        count.setText(fa.length() + " عرض متاح");
+                        count.setText(Ui.count(fa.length(), "عرض واحد متاح", "عرضان متاحان", "عروض متاحة", "عرضًا متاحًا"));
                         for (int i = 0; i < fa.length(); i++) {
                             try { list.addView(offerCard(fa.getJSONObject(i)), top(i == 0 ? 0 : 10)); } catch (Exception ignored) { }
                         }
@@ -510,9 +510,9 @@ public class MainActivity extends Activity {
         box.addView(divider(1));
         LinearLayout numbers = new LinearLayout(this);
         numbers.setOrientation(LinearLayout.HORIZONTAL);
-        numbers.addView(statTile("التقييم", rc > 0 ? String.format(Locale.US, "%.1f", rating) : "—"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        numbers.addView(statTile("تقييمات", String.valueOf(rc)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        numbers.addView(statTile("تبادلات مكتملة", String.valueOf(profile == null ? 0 : profile.optInt("completed_exchanges", 0))), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTile("التقييم", rc > 0 ? Ui.rating(rating) : "—"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTile("تقييمات", Ui.digits(rc)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        numbers.addView(statTile("تبادلات مكتملة", Ui.digits(profile == null ? 0 : profile.optInt("completed_exchanges", 0))), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(numbers);
 
         String bio = profile == null ? "" : profile.optString("bio", "");
